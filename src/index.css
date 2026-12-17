@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@theme inline {
+  --color-ink: var(--palette-ink);
+  --color-panel: var(--palette-panel);
+  --color-ivory: var(--palette-ivory);
+  --color-muted: var(--palette-muted);
+  --color-champagne: var(--palette-champagne);
+  --color-bronze: color-mix(in srgb, var(--palette-champagne) 45%, black);
+  --color-slate-800: color-mix(in srgb, var(--palette-panel) 86%, var(--palette-muted));
+}
+
+:root {
+  --brand-primary: var(--palette-champagne);
+  --brand-primary-fg: var(--palette-ink);
+  --brand-secondary: var(--palette-muted);
+  --brand-accent: var(--palette-champagne);
+  --brand-sidebar: var(--palette-panel);
+  --brand-sidebar-fg: var(--palette-ivory);
+}
+
+:root:not(.dark) {
+  --brand-link: color-mix(in srgb, var(--brand-primary) 48%, black);
+}
+
+.dark {
+  --brand-link: var(--brand-primary);
+  color-scheme: dark;
+}
+
+html {
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom hairline scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--palette-muted) 25%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--palette-muted) 25%, transparent);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared focus ring */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
