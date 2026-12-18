@@ -1,0 +1,6 @@
+{
+  "name": "TenantOS",
+  "description": "Your Company. Your Workspace. Your Rules. Secure multi-tenant enterprise B2B SaaS workspace built on Supabase PostgreSQL with Row Level Security, granular RBAC, real-time messaging, project management, workforce management, white labeling, and metered billing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
