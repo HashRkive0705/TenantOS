@@ -162,21 +162,7 @@ export function detectSubdomainSlug(): string | null {
     return sub;
   }
 
-  const parts = host.split('.');
-
-  if (parts.length < 3) return null;
-
-  const candidate = parts[0];
-
-  if (
-    !candidate ||
-    RESERVED_SUBDOMAINS.has(candidate) ||
-    !SLUG_RE.test(candidate)
-  ) {
-    return null;
-  }
-
-  return candidate;
+  return null;
 }
 
 
