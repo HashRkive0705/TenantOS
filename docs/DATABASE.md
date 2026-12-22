@@ -3,12 +3,15 @@
 TenantOS stores all application data in **Supabase PostgreSQL** across **50 tables** (49 domain tables plus `job_locks`), managed via version-controlled SQL migrations in `supabase/migrations/`.
 
 ## Migration Files
-1. `0001_core_schema.sql` — extensions (`pgcrypto`, `pg_trgm`), `set_updated_at()` trigger, 50 tables, UUID PKs, composite tenant-aware foreign keys, indexes, check constraints, and idempotent seeds for 3 billing plans and 56 permissions.
-2. `0002_rls_and_helpers.sql` — `SECURITY DEFINER` authorization helpers (`is_workspace_member`, `has_permission`, `is_protected_admin`, `can_assign_role`, `is_channel_accessible`, `is_project_accessible`, `is_conversation_member`, `is_super_admin`), `ENABLE ROW LEVEL SECURITY` on all 50 tables, and separate `SELECT`, `INSERT`, `UPDATE`, and `DELETE` policies.
-3. `0003_rpc_functions.sql` — atomic transactional RPCs for workspace provisioning, session hydration, RBAC management, invitations, projects/tasks, messaging helpers, workforce workflows, analytics, usage metering, and Super Admin controls.
-4. `0004_storage_and_realtime.sql` — 4 private (`public = false`) Storage buckets with size/MIME allowlists, 16 `storage.objects` CRUD policies, and `supabase_realtime` publication membership for 11 live tables.
-5. `0005_cron_jobs.sql` — `job_locks` helpers and `pg_cron` schedules (invitation expiry, stale lock cleanup, hourly Stripe usage sync).
+1\. `0001_core_schema.sql`: Sets up the required PostgreSQL extensions (`pgcrypto`, `pg_trgm`), automatic timestamp update triggers, and a database structure containing 50 tables. Includes UUID-based primary keys, tenant-specific foreign key relationships, performance indexes, validation rules, and repeatable initial data for 3 subscription plans and 56 permission types.
 
+2\. `0002_rls_and_helpers.sql`: Introduces secure authorization functions using `SECURITY DEFINER`, covering workspace membership, permission checks, protected administrator roles, role assignment, channel and project access, conversation membership, and Super Admin verification. Activates Row Level Security across all 50 tables and establishes individual access policies for reading, adding, modifying, and deleting records.
+
+3\. `0003_rpc_functions.sql`: Adds transactional PostgreSQL functions to handle workspace setup, user session initialization, role and permission administration, employee invitations, project and task operations, messaging support, workforce requests, analytics, usage tracking, and platform-level administration.
+
+4\. `0004_storage_and_realtime.sql`: Configures four private Supabase Storage buckets with restrictions on file formats and upload sizes. Adds 16 access-control policies for storage operations and enables Realtime updates for 11 database tables.
+
+5\. `0005_cron_jobs.sql`: Implements database job-locking mechanisms and scheduled background tasks through `pg_cron`, including automatic invitation expiry, removal of outdated locks, and hourly synchronization of Stripe usage data.
 ## Design Guarantees
 - **UUID Primary Keys**: Every table uses `uuid PRIMARY KEY DEFAULT gen_random_uuid()`.
 - **No Identity Duplication**: Email, full name, avatar, phone, timezone, bio, and `is_super_admin` live exclusively on `public.profiles` (1:1 with `auth.users`). `memberships` and `employees` reference `profiles` without copying identity strings.
