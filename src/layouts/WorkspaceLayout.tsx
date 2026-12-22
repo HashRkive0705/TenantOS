@@ -23,7 +23,6 @@ import {
   MessagesSquare,
   Moon,
   Palette,
-  Plus,
   Search,
   Settings,
   Shield,
@@ -35,7 +34,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Avatar, BrandMark, cn, initialsOf, Modal } from '../components/ui.tsx';
+import { Avatar, BrandMark, cn, Modal } from '../components/ui.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useSocket } from '../context/SocketContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
@@ -57,7 +56,6 @@ export const WorkspaceLayout: React.FC = () => {
     workspace,
     role,
     branding,
-    workspaces,
     accessToken,
     tenantEpoch,
     themeMode,
@@ -65,7 +63,6 @@ export const WorkspaceLayout: React.FC = () => {
     can,
     canAny,
     isModuleOn,
-    switchWorkspace,
     logout,
   } = useAuth();
   const { socket } = useSocket();
@@ -91,32 +88,21 @@ export const WorkspaceLayout: React.FC = () => {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [channelsQuick, setChannelsQuick] = useState<{ id: string; name: string; type: string; unreadCount: number; isMuted?: boolean }[]>([]);
-  const [switching, setSwitching] = useState(false);
-  const switchingToRef = useRef<string | null>(null);
 
   const base = `/t/${workspace?.slug || slug || ''}`;
 
   // Sync API tenant slug when URL matches active workspace; auto-switch if user owns membership in target slug
-  useEffect(() => {
-    if (!slug || !workspace || !accessToken) return;
-    if (switchingToRef.current) {
-      if (slug === switchingToRef.current && workspace.slug === switchingToRef.current) {
-        switchingToRef.current = null;
-        setApiAuth(accessToken, workspace.slug, workspace.id);
-      }
-      return;
-    }
-    if (workspace.slug !== slug) {
-      const hasMembership = workspaces.some((w) => w.slug === slug);
-      if (hasMembership) {
-        switchWorkspace(slug).catch(() => navigate(`/t/${slug}/login`, { replace: true }));
-      } else {
-        navigate(`/t/${workspace.slug}/overview`, { replace: true });
-      }
-    } else {
-      setApiAuth(accessToken, workspace.slug, workspace.id);
-    }
-  }, [slug, workspace, workspaces, accessToken, switchWorkspace, navigate]);
+  // Keep the authenticated user inside their active company workspace.
+useEffect(() => {
+  if (!slug || !workspace || !accessToken) return;
+
+  if (workspace.slug !== slug) {
+    navigate(`/t/${workspace.slug}/overview`, { replace: true });
+    return;
+  }
+
+  setApiAuth(accessToken, workspace.slug, workspace.id);
+}, [slug, workspace, accessToken, navigate]);
 
   const chromeReqRef = useRef(0);
 
@@ -294,28 +280,6 @@ export const WorkspaceLayout: React.FC = () => {
     }));
   }, [location.pathname, base]);
 
-  const handleSwitch = async (targetSlug: string) => {
-    if (targetSlug === workspace?.slug || switching) return;
-    setSwitching(true);
-    switchingToRef.current = targetSlug;
-    chromeReqRef.current += 1;
-    setChannelsQuick([]);
-    setNotifications([]);
-    setUnreadCount(0);
-    setSearchResults(null);
-    try {
-      const switched = await switchWorkspace(targetSlug);
-      pushToast({ kind: 'success', title: `Switched to ${switched.workspace?.name || targetSlug}`, description: 'Previous workspace state and realtime channels cleared.' });
-      navigate(`/t/${targetSlug}/overview`, { replace: true });
-      setMobileOpen(false);
-    } catch (err) {
-      switchingToRef.current = null;
-      pushToast({ kind: 'error', title: 'Unable to switch workspace', description: err instanceof Error ? err.message : undefined });
-    } finally {
-      setSwitching(false);
-    }
-  };
-
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
@@ -340,51 +304,17 @@ export const WorkspaceLayout: React.FC = () => {
 
   const sidebarContent = (
     <div className="flex h-full min-h-0">
-      {/* Far-left Workspace Switcher Rail */}
-      <div className="flex w-14 shrink-0 flex-col items-center justify-between border-r border-white/10 bg-panel py-3">
-        <div className="flex flex-col items-center gap-2.5">
-          {workspaces.map((ws) => {
-            const active = ws.slug === workspace?.slug;
-            return (
-              <button
-                key={ws.tenantId}
-                type="button"
-                disabled={switching}
-                onClick={() => void handleSwitch(ws.slug)}
-                title={`${ws.name} (${ws.roleName})`}
-                aria-label={`Switch to ${ws.name}`}
-                className={cn(
-                  'flex h-9 w-9 items-center justify-center rounded-lg text-xs font-semibold transition-all',
-                  active
-                    ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] ring-2 ring-white/80 ring-offset-2 ring-offset-panel'
-                    : 'bg-white/10 text-muted hover:bg-white/20 hover:text-ivory'
-                )}
-              >
-                {initialsOf(ws.name)}
-              </button>
-            );
-          })}
-          <Link
-            to="/register"
-            title="Create new workspace"
-            aria-label="Create new workspace"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-dashed border-white/25 text-muted transition-colors hover:border-white/50 hover:text-ivory"
-          >
-            <Plus className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="flex flex-col items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            aria-label="Toggle light or dark mode"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/10 hover:text-ivory"
-          >
-            {themeMode === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-        </div>
+      {/* Theme Toggle Rail — workspace switching is disabled for company users */}
+      <div className="flex w-14 shrink-0 flex-col items-center justify-end border-r border-white/10 bg-panel py-3">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-label="Toggle light or dark mode"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/10 hover:text-ivory"
+        >
+          {themeMode === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
       </div>
 
       {/* Primary Tenant Sidebar */}
@@ -657,25 +587,6 @@ export const WorkspaceLayout: React.FC = () => {
                     {themeMode === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
                     {themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                   </button>
-                  {workspaces.length > 1 && (
-                    <div className="border-t border-slate-200 py-1 dark:border-slate-800">
-                      <p className="px-3.5 py-1 text-[10px] font-medium text-muted">Switch workspace</p>
-                      {workspaces.map((ws) => (
-                        <button
-                          key={ws.tenantId}
-                          type="button"
-                          onClick={() => {
-                            setProfileOpen(false);
-                            void handleSwitch(ws.slug);
-                          }}
-                          className="flex w-full items-center justify-between px-3.5 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 dark:text-ivory dark:hover:bg-slate-800/60"
-                        >
-                          <span className="truncate">{ws.name}</span>
-                          <span className="text-[11px] text-muted">{ws.roleName}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
                   <div className="border-t border-slate-200 pt-1 dark:border-slate-800">
                     <button
                       type="button"
@@ -692,9 +603,9 @@ export const WorkspaceLayout: React.FC = () => {
           </div>
         </header>
 
-        {/* Main Viewport — keyed by tenantEpoch so switching workspace wipes all stale React state */}
+        {/* Main Viewport — keyed by tenantEpoch to clear stale workspace state */}
         <main key={tenantEpoch} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-          {!switching && (!slug || workspace?.slug === slug) ? <Outlet /> : null}
+          {(!slug || workspace?.slug === slug) ? <Outlet /> : null}
         </main>
       </div>
 
